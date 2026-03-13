@@ -16,12 +16,23 @@ import hashlib
 import argparse
 import json
 from dataclasses import dataclass
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from pathlib import Path
 
-import requests
-import numpy as np
-import torch
+# Optional ML dependencies
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except ImportError:
+    np = None
+    HAS_NUMPY = False
+
+try:
+    import torch
+    HAS_TORCH = True
+except ImportError:
+    torch = None
+    HAS_TORCH = False
 
 # ---------------------------------------------------------------------------
 # Constants (fixed, do not modify)
@@ -36,14 +47,11 @@ TOP_K_RETRIEVE = 10      # default number of docs to retrieve
 # Configuration
 # ---------------------------------------------------------------------------
 
-CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "autoresearch-rag")
-DOCS_DIR = os.path.join(CACHE_DIR, "documents")
-QUESTIONS_DIR = os.path.join(CACHE_DIR, "questions")
+CACHE_DIR = Path(os.path.join(os.path.expanduser("~"), ".cache", "autoresearch-rag"))
+DOCS_DIR = CACHE_DIR / "documents"
+QUESTIONS_DIR = CACHE_DIR / "questions"
 
-# Sample Wikipedia-style articles for testing (using a subset)
-BASE_URL = "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
-
-# For a more diverse dataset, we'll generate synthetic documents
+# For testing, we'll generate synthetic documents
 SYNTHETIC_DOCS = True
 
 
@@ -119,7 +127,7 @@ def generate_evaluation_questions(num_questions=50):
     """Generate evaluation questions with ground truth answers."""
     os.makedirs(QUESTIONS_DIR, exist_ok=True)
 
-    filepath = os.path.join(QUESTIONS_DIR, "eval_questions.jsonl")
+    filepath = QUESTIONS_DIR / "eval_questions.jsonl"
     if os.path.exists(filepath):
         print(f"Questions: evaluation questions already exist at {filepath}")
         return
@@ -149,7 +157,6 @@ def generate_evaluation_questions(num_questions=50):
         ]
 
         question = q_types[i % len(q_types)]
-        # Ground truth: the document that best answers this question
         best_doc_id = topic_idx + (i // 28) * 28
 
         questions.append({
@@ -196,7 +203,7 @@ def load_documents(num_docs: int = None) -> List[Document]:
 
 def load_evaluation_questions() -> List[Dict[str, Any]]:
     """Load evaluation questions from file."""
-    filepath = os.path.join(QUESTIONS_DIR, "eval_questions.jsonl")
+    filepath = QUESTIONS_DIR / "eval_questions.jsonl"
     questions = []
     with open(filepath, "r", encoding="utf-8") as f:
         for line in f:
@@ -245,7 +252,6 @@ def compute_relevance_score(retrieved_docs: List[Document], question: Dict[str, 
     return min(score, 10.0)  # Cap at 10
 
 
-@torch.no_grad()
 def evaluate_rag_system(embed_func, retrieve_func, rerank_func, generate_func,
                         questions: List[Dict[str, Any]], batch_size: int = 10) -> Dict[str, float]:
     """
@@ -314,13 +320,15 @@ class SimpleEmbedder:
 
     def __init__(self):
         self.word_to_idx = {}
-        self.idx_to_word = {}
         self.document_frequencies = {}
         self.num_docs = 0
         self.fitted = False
 
     def fit(self, documents: List[Document]):
         """Build vocabulary and document frequencies."""
+        if not HAS_NUMPY:
+            raise ImportError("numpy is required for embeddings. Install with: pip install numpy")
+
         for doc in documents:
             self.num_docs += 1
             words = set(self._tokenize(doc.content.lower()))
@@ -330,15 +338,16 @@ class SimpleEmbedder:
         # Build vocabulary
         vocab = sorted(self.document_frequencies.keys())
         self.word_to_idx = {w: i for i, w in enumerate(vocab)}
-        self.idx_to_word = {i: w for w, i in self.word_to_idx.items()}
         self.fitted = True
 
     def _tokenize(self, text: str) -> List[str]:
         """Simple whitespace tokenizer."""
         return text.split()
 
-    def embed(self, text: str) -> np.ndarray:
+    def embed(self, text: str):
         """Create TF-IDF style embedding."""
+        if not HAS_NUMPY:
+            raise ImportError("numpy is required for embeddings. Install with: pip install numpy")
         if not self.fitted:
             raise ValueError("Embedder must be fitted before use")
 
@@ -348,7 +357,6 @@ class SimpleEmbedder:
         word_counts = {}
         for word in words:
             word_counts[word] = word_counts.get(word, 0) + 1
-
         for word, count in word_counts.items():
             if word in self.word_to_idx:
                 # TF-IDF style weighting
@@ -363,8 +371,10 @@ class SimpleEmbedder:
 
         return embedding
 
-    def embed_batch(self, texts: List[str]) -> np.ndarray:
+    def embed_batch(self, texts: List[str]):
         """Embed multiple texts."""
+        if not HAS_NUMPY:
+            raise ImportError("numpy is required for embeddings. Install with: pip install numpy")
         return np.array([self.embed(text) for text in texts])
 
 
@@ -390,3 +400,7 @@ if __name__ == "__main__":
     print()
 
     print("Done! Ready for RAG experiments.")
+    if not HAS_NUMPY:
+        print("Note: numpy is not installed. Install with: pip install numpy")
+    if not HAS_TORCH:
+        print("Note: torch is not installed. Install with: pip install torch")
