@@ -1,0 +1,13 @@
+[project]
+name = "autoresearch-rag"
+version = "0.1.0"
+description = "Autonomous RAG research system"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0.0",
+    "numpy>=1.24.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
