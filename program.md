@@ -103,7 +103,7 @@ d4e5f6g	-1.0000	0.0000	crash	OOM on large embedding model
 
 The experiment runs on a dedicated branch (e.g. `autoresearch-rag/mar13`).
 
-LOOP FOREVER:
+Run the loop for a bounded budget (time or experiment count). For example, run for at most 2-12 hours or a fixed number of experiments, then stop and summarize.
 
 1. Look at the git state: the current branch/commit we're on
 2. Tune `rag.py` with an experimental idea by directly hacking the code.
@@ -115,13 +115,20 @@ LOOP FOREVER:
 8. If combined_score improved (higher), you "advance" the branch, keeping the git commit
 9. If combined_score is equal or worse, you git reset back to where you started
 
-The idea is that you are a completely autonomous researcher trying things out. If they work, keep. If they don't, discard. And you're advancing the branch so that you can iterate.
+The idea is that you are an autonomous researcher trying things out within clear safety limits. If they work, keep. If they don't, discard. Advance the branch only when there is a measurable improvement.
 
 **Timeout**: Each experiment should take ~2 minutes total. If a run exceeds 10 minutes, kill it and treat it as a failure (discard and revert).
 
 **Crashes**: If a run crashes (OOM, bug, etc.), use your judgment: If it's something dumb and easy to fix (typo, missing import), fix it and re-run. If the idea itself is fundamentally broken, just skip it, log "crash" as the status in the tsv, and move on.
 
-**NEVER STOP**: Once the experiment loop has begun (after the initial setup), do NOT pause to ask the human if you should continue. Do NOT ask "should I keep going?" or "is this a good stopping point?". The human might be asleep, or gone from a computer and expects you to continue working *indefinitely* until you are manually stopped. You are autonomous. If you run out of ideas, think harder — try combining previous near-misses, try more radical architectural changes, experiment with different retrieval fusion strategies. The loop runs until the human interrupts you, period.
+**Always bounded**: Never run indefinitely. Always stop when the configured budget is reached and provide a summary of best score, best config, and key failures.
+
+## Safety constraints
+
+- Do not modify files outside this repository.
+- Do not install new packages unless explicitly allowed by the human.
+- Do not run destructive git commands that lose history or unrelated work.
+- Keep all output logs local and do not commit runtime logs by default.
 
 ## Ideas to experiment with
 

@@ -28,25 +28,25 @@ from prepare import (
 # ---------------------------------------------------------------------------
 
 # Embedding settings
-EMBEDDING_DIM = 128        # dimension of embeddings
-USE_LEARNED_EMBEDDINGS = True  # use neural network embeddings vs. simple TF-IDF
+EMBEDDING_DIM = 64              # dimension of embeddings
+USE_LEARNED_EMBEDDINGS = True   # use neural embeddings vs. SimpleEmbedder baseline
 
 # Chunking strategy
-CHUNK_SIZE = 512           # characters per chunk
+CHUNK_SIZE = 1024               # characters per chunk
 CHUNK_OVERLAP = 50         # overlap between chunks
 
 # Retrieval settings
-RETRIEVAL_TOP_K = 10       # number of documents to retrieve
-USE_QUERY_EXPANSION = False  # expand query with related terms
+RETRIEVAL_TOP_K = 10             # number of documents to retrieve
+USE_QUERY_EXPANSION = False      # expand query with simple variants
 
 # Reranking settings
-USE_RERANKING = True       # use cross-encoder reranking
-RERANK_TOP_N = 5          # number of docs to keep after reranking
+USE_RERANKING = True             # use cross-encoder reranking
+RERANK_TOP_N = 5                 # number of docs kept after reranking
 
 # Generation settings
-USE_GENERATION = True      # enable answer generation
+USE_GENERATION = True            # enable answer generation
 GENERATION_MAX_LENGTH = 100  # max tokens in generated answer
-TEMPERATURE = 0.7          # sampling temperature
+TEMPERATURE = 0.7                # sampling temperature
 
 
 # ---------------------------------------------------------------------------

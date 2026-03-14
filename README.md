@@ -2,9 +2,11 @@
 
 *RAG research, autonomously. This is the RAG equivalent of [autoresearch](https://github.com/karpathy/autoresearch) - instead of experimenting with LLM training, we experiment with Retrieval-Augmented Generation systems.*
 
+> Status: experimental research scaffold. This repository is intended for rapid iteration and learning, not production deployment.
+
 ## What it does
 
-The idea: give an AI agent a RAG system and let it experiment autonomously to optimize retrieval and generation quality. It modifies the code, runs a 5-minute evaluation, checks if the result improved, keeps or discards, and repeats. You wake up in the morning to a log of experiments and (hopefully) a better RAG system.
+The idea: give an AI agent a RAG system and let it experiment autonomously to optimize retrieval and generation quality. It modifies the code, runs evaluation, checks whether the result improved, keeps or discards, and repeats.
 
 **Key difference from autoresearch**: While autoresearch optimizes `val_bpb` (lower is better) for model training, this optimizes `combined_score` (higher is better) for RAG systems. The combined score balances retrieval relevance with generation latency.
 
@@ -16,7 +18,7 @@ The repo is deliberately kept small and only really has three files that matter:
 - **`rag.py`** — the single file the agent edits. Contains embedding models, retrieval strategies, reranking methods, and generation approaches. **This file is edited and iterated on by the agent.**
 - **`program.md`** — baseline instructions for one agent. Point your agent here and let it go. **This file is edited and iterated on by the human.**
 
-By design, evaluation runs for a **fixed time budget** based on the number of questions (typically ~2 minutes for 50 questions). The primary metric is **`combined_score`** — higher is better.
+By design, evaluation uses fixed data and fixed scoring. The primary metric is **`combined_score`** — higher is better.
 
 ```
 combined_score = relevance_score - (avg_latency_ms / 1000)
@@ -29,13 +31,13 @@ This balances retrieval quality (higher relevance) with latency (lower is better
 **Requirements:** Python 3.10+, PyTorch, NumPy.
 
 ```bash
-# 1. Install dependencies (standard PyTorch environment)
-pip install torch numpy
+# 1. Install package dependencies
+pip install -e .
 
 # 2. Generate documents and evaluation questions (one-time, ~30 seconds)
 python prepare.py
 
-# 3. Manually run a single evaluation (~2 minutes)
+# 3. Run a single evaluation
 python rag.py
 ```
 
@@ -43,13 +45,21 @@ If the above commands all work ok, your setup is working and you can go into aut
 
 ## Running the agent
 
-Simply spin up your Claude/Codex or whatever you want in this repo (and disable all permissions), then you can prompt something like:
+Spin up your preferred coding agent in this repo, then prompt something like:
 
 ```
 Hi have a look at program.md and let's kick off a new experiment! let's do the setup first.
 ```
 
-The `program.md` file is essentially a super lightweight "skill" for RAG experimentation.
+The `program.md` file is a lightweight instruction set for iterative RAG experimentation.
+
+For bounded unattended runs, you can also use:
+
+```bash
+python auto_research.py
+```
+
+This runs for a fixed duration configured in `auto_research.py`.
 
 ## Project structure
 
@@ -66,6 +76,13 @@ README.md     — this file
 - **Fixed evaluation budget.** Evaluation runs for a fixed amount of time regardless of your specific platform, making experiments directly comparable.
 - **Self-contained.** No external dependencies beyond PyTorch and standard ML libraries. No complex configs. One file, one metric.
 - **Synthetic dataset.** Uses generated documents and questions for reproducible testing. In production, you'd replace this with real data.
+
+## Safety and scope
+
+- This repository uses synthetic local data under `~/.cache/autoresearch-rag`.
+- Do not run autonomous loops against paid APIs or private datasets without explicit guards.
+- Keep autonomous runs time-bounded (for example, fixed hours or fixed experiment count).
+- This repository intentionally avoids external network calls in the core evaluation loop.
 
 ## The metric
 

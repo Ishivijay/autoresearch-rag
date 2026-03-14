@@ -2,3 +2,15 @@ results.tsv
 run.log
 *.pyc
 __pycache__/
+*.log
+research_output.log
+auto_research.log
+
+# local python/env artifacts
+.venv/
+venv/
+.python-version
+
+# editor/system noise
+.DS_Store
+.vscode/
